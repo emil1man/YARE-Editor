@@ -1,0 +1,579 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YARE Editor — Yet Another Red Life Editor</title>
+<meta name="claude:search" content="Локальное приложение для Red Life: загрузите файл сохранения .es3, оно расшифруется в браузере. Карта находок, транспорт и грязь, перекраска машин по схеме, поиск деталей по-русски, колёса и шины.">
+<style>:root{color-scheme:dark light;--p:#ffb3ab;--op:#680010;--pc:#920021;--opc:#ffdad6;--sc:#5d3f3c;--osc:#ffdad6;--bg:#1a1110;--on:#f1dedb;--s1:#231918;--s2:#271d1c;--s3:#322826;--s4:#3d3231;--ov:#d8c2bf;--ol:#a08c89;--olv:#534341;--err:#ffb4ab;--ok:#7ddb8b;--warn:#ffcf70;--sh:0 2px 8px #0006}
+@media(prefers-color-scheme:light){:root{--p:#bb1614;--op:#fff;--pc:#ffdad6;--opc:#410002;--sc:#ffdad6;--osc:#2c1512;--bg:#fff8f7;--on:#231918;--s1:#fff0ee;--s2:#fbeae7;--s3:#f5e4e1;--s4:#efdedb;--ov:#534341;--ol:#857370;--olv:#d8c2bf;--err:#ba1a1a;--ok:#1b6e2f;--warn:#7a5900;--sh:0 2px 8px #0003}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--on);font:14px/1.45 Roboto,"Segoe UI",system-ui,sans-serif}
+button,input,select,summary{font:inherit;color:inherit}button{cursor:pointer}
+.m{color:var(--ov)}.grow{flex:1;min-width:0}.sp{flex:1}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--err)}
+#ab{display:flex;align-items:center;gap:10px;height:64px;padding:0 16px;background:var(--s2);flex:none;position:relative}
+#ab .ttl{display:flex;align-items:center;gap:12px;font:500 22px/1.1 Roboto,system-ui;color:var(--on)}#ab .ttl small{display:block;font:400 12px/1.2 Roboto,system-ui;color:var(--ov)}
+#ab .logo{width:40px;height:40px;border-radius:14px;background:var(--pc);color:var(--opc);display:grid;place-items:center}
+#fchip{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details#pwd{position:relative}details#pwd summary{list-style:none}details#pwd summary::-webkit-details-marker{display:none}
+details#pwd .pop{position:absolute;right:0;top:44px;z-index:30;background:var(--s4);padding:14px;border-radius:16px;box-shadow:var(--sh);width:300px}
+main{display:flex;gap:12px;padding:12px;flex:1;min-height:0}
+#L{flex:1;position:relative;min-width:0;border-radius:28px;overflow:hidden;background:#0e0f12}
+canvas{width:100%;height:100%;display:block;cursor:grab}
+#lay{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap}
+#lay .chip{background:#1a1110d9;color:#f1dedb;backdrop-filter:blur(6px);border-color:#a08c8966}#lay .chip.on{background:#5d3f3ce6;color:#ffdad6}
+#lay i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#info{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);max-height:46%;overflow:auto;display:none;box-shadow:var(--sh);background:var(--s3);color:var(--on)}
+#info a{text-decoration:underline}#info div{margin-top:4px}
+#drop{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#drop .card{pointer-events:auto;text-align:center;padding:28px 32px;max-width:420px;background:var(--s3);color:var(--on);box-shadow:var(--sh)}#drop.h .card{outline:2px solid var(--p)}
+#R{width:min(580px,46vw);flex:none;background:var(--s2);border-radius:28px;display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+#tabs{display:flex;overflow-x:auto;flex:none;border-bottom:1px solid var(--olv);padding:0 6px;scrollbar-width:none}
+#tabs button{flex:1;min-width:max-content;background:none;border:0;padding:14px 12px 12px;color:var(--ov);font-weight:500;position:relative;white-space:nowrap}
+#tabs button:hover{color:var(--on)}#tabs .on{color:var(--p)}#tabs .on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--p)}
+#e{padding:0 16px;color:var(--err);font-size:13px}#e:not(:empty){padding:10px 16px}
+#body{flex:1;overflow:auto;padding:12px 16px 24px}
+.btn{height:40px;border-radius:20px;padding:0 20px;border:0;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:filter .15s,box-shadow .15s}
+.btn.f{background:var(--p);color:var(--op)}.btn.t{background:var(--sc);color:var(--osc)}.btn.o{background:none;border:1px solid var(--ol);color:var(--p)}.btn.x{background:none;color:var(--p);padding:0 12px}
+.btn:hover{filter:brightness(1.12)}.btn:active{filter:brightness(.95)}.btn.sm{height:32px;padding:0 14px;font-size:13px;border-radius:16px}.btn:disabled{opacity:.38;pointer-events:none}
+.chip{height:32px;border-radius:8px;border:1px solid var(--ol);padding:0 12px;display:inline-flex;align-items:center;gap:6px;background:none;color:var(--ov);font-size:13px;font-weight:500}
+.chip.on{background:var(--sc);color:var(--osc);border-color:transparent}.chip:hover{filter:brightness(1.12)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg{display:inline-flex;border:1px solid var(--ol);border-radius:20px;overflow:hidden;margin:4px 0 8px}.seg button{height:38px;padding:0 22px;border:0;background:none;font-weight:500}.seg button+button{border-left:1px solid var(--ol)}.seg .on{background:var(--sc);color:var(--osc)}
+.card{background:var(--s3);border-radius:20px;padding:14px 16px;margin:10px 0}.card h3,h3.t{margin:0 0 8px;font:500 13px/1.3 Roboto,system-ui;letter-spacing:.04em;text-transform:uppercase;color:var(--ov)}
+.card p{margin:6px 0}
+.field{height:44px;border-radius:12px;border:1px solid var(--ol);background:none;padding:0 14px;min-width:0}.field:focus{outline:2px solid var(--p);outline-offset:-1px;border-color:transparent}.field.bad{outline:2px solid var(--err);outline-offset:-1px}
+.srch{display:flex;align-items:center;gap:8px}.srch .field{flex:1}
+.row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--olv)}.row:last-child{border-bottom:0}.row.s{background:var(--sc);border-radius:12px;padding-left:10px;padding-right:10px}.row[data-p]{cursor:pointer}
+.row b{font-weight:500}.lbl{font-size:12px;color:var(--ov)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.kv div span{display:block;font-size:12px;color:var(--ov)}.kv div b{font-weight:500;font-size:16px}
+.bd{display:inline-block;padding:2px 10px;border-radius:8px;font-size:12px;font-weight:500;white-space:nowrap}
+.bd.ok{background:#1b4d2a;color:#9ff0ac}.bd.warn{background:#5a4300;color:#ffdf9a}.bd.bad{background:#93000a;color:#ffdad6}.bd.mut{background:var(--s4);color:var(--ov)}
+@media(prefers-color-scheme:light){.bd.ok{background:#c8f0cf;color:#0b3d1a}.bd.warn{background:#ffe9b0;color:#5a4300}.bd.bad{background:#ffdad6;color:#410002}}
+.iss{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;margin:6px 0;border-radius:12px;background:var(--s4)}.iss::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--ok)}.iss.bad::before{background:var(--err)}.iss.warn::before{background:var(--warn)}
+.pb{height:6px;border-radius:3px;background:var(--s4);overflow:hidden;min-width:60px}.pb i{display:block;height:100%;border-radius:3px;background:var(--p)}
+.sw{display:inline-block;width:20px;height:20px;border-radius:6px;border:1px solid #0006;vertical-align:middle;flex:none}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pal i{width:34px;height:34px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px #0005;cursor:pointer;transition:transform .12s}.pal i:hover{transform:scale(1.12)}.pal i.on{border-color:var(--p);outline:2px solid var(--bg);outline-offset:-4px}
+.cust{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cust input[type=color]{width:48px;height:44px;border:1px solid var(--ol);border-radius:12px;background:none;padding:3px;cursor:pointer}.cust .field{width:120px;font-family:ui-monospace,Consolas,monospace;text-transform:lowercase}
+svg.schema{width:100%;height:auto;display:block;margin:0 auto}svg.schema .z{cursor:pointer}svg.schema .z:hover rect{filter:brightness(1.18)}
+details.dt{margin-top:8px}details.dt summary{cursor:pointer;color:var(--ov);padding:6px 0}
+.snack{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bar{display:none;margin:0 12px 12px;padding:10px 14px;border-radius:16px;background:var(--s4);box-shadow:var(--sh);flex:none}
+#toast{position:absolute;left:50%;top:64px;transform:translate(-50%,-12px);background:#322826;color:#f1dedb;padding:10px 18px;border-radius:12px;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:.2s;z-index:20;max-width:90%}#toast.show{opacity:1;transform:translate(-50%,0)}
+table{width:100%;border-collapse:collapse}
+@media(max-width:900px){main{flex-direction:column}#R{width:auto;flex:1;min-height:55vh}#L{flex:none;height:40vh}#fchip{display:none}}
+
+.cells{display:flex;gap:3px;margin:6px 0 4px}.cells i{flex:1;height:14px;border-radius:4px;background:var(--s4);cursor:pointer;transition:background .1s}.cells i:hover{filter:brightness(1.25)}.cells i.on{background:var(--p)}.cells i.h{background:linear-gradient(90deg,var(--p) var(--f),var(--s4) var(--f))}
+.need input[type=range]{width:100%;accent-color:var(--p)}.nv{text-align:right;min-width:74px}.nv b{font-size:20px;font-weight:500}
+</style></head><body>
+<header id="ab"><div class="ttl"><div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></div><div>YARE Editor<small>Yet Another Red Life Editor</small></div></div>
+<span class="sp"></span><span id="fchip" class="chip on" hidden></span>
+<input type="file" id="f" accept=".es3,.json" hidden><button class="btn f" id="pick">Открыть .es3</button>
+<details id="pwd"><summary class="btn x sm">Пароль ES3</summary><div class="pop"><div class="lbl" style="margin-bottom:6px">Пароль шифрования сохранений игры</div><input id="pw" class="field" style="width:100%" spellcheck="false"></div></details></header>
+<main><section id="L"><canvas id="c"></canvas><div id="lay"></div><div id="info" class="card"></div>
+<div id="drop"><div class="card"><h3 style="text-align:center">Файл сохранения</h3><p>Перетащите <b>.es3</b> сюда или нажмите «Открыть .es3».</p><p class="m" style="font-size:12px">Расшифровка идёт в браузере, файл никуда не отправляется.</p></div></div></section>
+<aside id="R"><nav id="tabs"></nav><div id="e"></div><div id="body"></div><div id="bar"></div><div id="toast"></div></aside></main>
+<script>
+const K=1024*0.187/998, PW0='MEG0BAR0-R0G0R-M1P0VE';
+async function dk(pw,iv,use){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-1',salt:iv,iterations:100},km,{name:'AES-CBC',length:128},false,[use])}
+async function decRaw(buf,pw){
+  const u=new Uint8Array(buf),T=new TextDecoder('utf-8',{ignoreBOM:true});let gz=false;
+  if(u[0]===0x7b||(u[0]===0xef&&u[1]===0xbb))return{raw:T.decode(u),gz,plain:true};
+  const iv=u.slice(0,16);let p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv},await dk(pw,iv,'decrypt'),u.slice(16)));
+  if(p[0]===0x1f&&p[1]===0x8b){gz=true;p=new Uint8Array(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+  return{raw:T.decode(p),gz,plain:false}}
+const J=r=>JSON.parse(r.replace(/^\uFEFF/,''));
+async function dec(buf,pw){return J((await decRaw(buf,pw)).raw)}
+async function enc(text,pw){const iv=crypto.getRandomValues(new Uint8Array(16)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv},await dk(pw,iv,'encrypt'),new TextEncoder().encode(text))),o=new Uint8Array(16+ct.length);o.set(iv);o.set(ct,16);return o}
+const SUF=/^(.+?)_(pivotID|boltStages|nailStages|pivotBoltStages|pos|rot|active|prefab)$/;
+const TYPES={'mamont-new':'RIVA','bicycle':'Велосипед'};const vname=(t,g)=>t==='mamont-new'?'RIVA':(TYPES[t]||'Транспорт')+' '+g.slice(0,6);
+function parse(d){
+  const P={},V={},T={},S={},VK={},GR={},typ={},gid={},mud={},R={},HP={},SCR={},SCRP={};let me=null;
+  for(const k in d){const v=d[k].value;let m;
+    if(k.includes(':scrape:v1:')&&!k.includes(':VehicleController:')&&(m=k.match(/^(.+?):scrape:v1:(.+?)(:over)?$/))){const e=((SCRP[m[1]]??={})[m[2]]??={mesh:m[2]});e[m[3]?'overKey':'arrKey']=k;continue}
+    if(k.includes(':VehicleController:scrape:v1:')&&(m=k.match(/^(.*?):VehicleController:scrape:v1:(.+?):lod(\d+)(:over)?$/))){const e=((SCR[m[1]]??={})[m[2]+'|'+m[3]]??={mesh:m[2],lod:m[3]});e[m[4]?'overKey':'arrKey']=k;continue}
+    if(k.startsWith('housepaint/')){if(m=k.match(/^housepaint\/(.+)\.(lime|enamel)_(paintColor|paintMap|paintWetUntil|paintOver)$/))((HP[m[1]]??={})[m[2]]??={})[m[3]]=k;continue}
+    if(k.startsWith('saved:')&&(m=k.match(/^saved:(.+?):WheelRust_(rust|wet)$/)))(R[m[1]]??={})[m[2]]=k;
+    if(k.includes('id:')&&(m=k.match(/^([\w-]+):(?:world_)?id:([0-9a-f]{32})[:\/]/)))typ[m[2]]=m[1];
+    if(k.includes(':VehicleController:grime_')&&(m=k.match(/^(.*?):VehicleController:grime_(\w+)$/))){(GR[m[1]]??={})[m[2]]=k;continue}
+    if(!k.startsWith('id:')&&!k.startsWith('world_Assets')&&(m=k.match(SUF))){(P[m[1]]??={})[m[2]]=v;continue}
+    if(m=k.match(/^world_(.+?):TyreController_(\w+)$/)){(T[m[1]]??={})[m[2]]=v;continue}
+    if(m=k.match(/VEHICLES\[\d+\]\/([^\[\/]+)\[\d+\]:(.+)$/)){(V[m[1]]??={})[m[2]]=v;(VK[m[1]]??={})[m[2]]=k;continue}
+    if(m=k.match(/^world_id:([0-9a-f]{32}):VehicleController_(position|fuel)$/)){(gid[m[1]]??={})['VehicleController_'+m[2]]=v;continue}
+    if((m=k.match(/^id:([0-9a-f]{32}):VehicleController:mudsink_/))&&v!=='0,0,0')mud[m[1]]=1;
+    if(!me&&/player/i.test(k)&&v&&typeof v==='object'&&'x'in v&&'z'in v&&!/rot/i.test(k))me=v;
+    if(v===null||typeof v!=='object'){if(!k.startsWith('id:')&&!k.startsWith('world_')&&k.length<70)S[k]=v}
+  }
+  const gn={};for(const g in gid){const nm=vname(typ[g],g);V[nm]=gid[g];V[nm].__id=g;if(mud[g])V[nm].__mud=1;gn[g]=nm}
+  const SC={};for(const o in SCR){let m=o.match(/VEHICLES\[\d+\]\/([^\[\/]+)\[/);const nm=m?m[1]:(m=o.match(/^id:([0-9a-f]{32})$/))&&gn[m[1]];if(!nm||!V[nm])continue;const L=Object.values(SCR[o]).filter(e=>e.arrKey&&d[e.arrKey]&&Array.isArray(d[e.arrKey].value)&&d[e.arrKey].value.length>0).map(e=>({mesh:e.mesh,arrKey:e.arrKey,overKey:e.overKey,n:d[e.arrKey].value.length/12}));if(L.length)SC[nm]=L}
+  const G={};for(const o in GR){let m=o.match(/VEHICLES\[\d+\]\/([^\[\/]+)\[/);const nm=m?m[1]:(m=o.match(/^id:([0-9a-f]{32})$/))&&gn[m[1]];if(nm)G[nm]=GR[o]}
+  for(const n in V){const c=V[n]['VehicleController:condition_data'];if(typeof c==='string'){const g=x=>(c.match(new RegExp('\\|'+x+'=([\\d.]+)'))||[])[1];V[n].cond={e:+g('e'),g:+g('g'),r:+g('r')}}}
+  const kop=Object.keys(V).find(n=>/^KOPEK/i.test(n));
+  if(!me&&kop&&V[kop].VehicleController_position)me=V[kop].VehicleController_position;
+  const vo=n=>{if(/^Kopek_/.test(n))return kop;if(/^RIVA_/.test(n))return V.RIVA?'RIVA':null;const pv=(P[n]&&P[n].pivotID)||'';if(/^kopek/i.test(pv))return kop;if(/^riva/i.test(pv))return V.RIVA?'RIVA':null;if(/^(kolya|factory):/.test(pv))return vo(pv.split('_')[0]);return null};
+  for(const o in SCRP){const nm=vo(o);if(!nm||!V[nm])continue;const att=!!(P[o]&&P[o].pivotID);for(const e of Object.values(SCRP[o])){const a=e.arrKey&&d[e.arrKey];if(a&&Array.isArray(a.value)&&a.value.length)(SC[nm]??=[]).push({mesh:e.mesh,arrKey:e.arrKey,overKey:e.overKey,n:a.value.length/12,part:o,det:!att})}}
+  return{P,V,T,S,me,kop,VK,G,R,HP,SC,d,keys:Object.keys(d).length};
+}
+function issues(M){
+  const r=[],{P,T,V}=M;
+  for(const n in P){if(!/^Kopek_/.test(n)||!P[n].pivotID)continue;const b=[...(P[n].boltStages||[]),...(P[n].pivotBoltStages||[])];
+    if(b.length&&b.some(x=>x<5))r.push(['bad',`${n}: болты ${b.join('/')} (не затянуты)`])}
+  const mt=[];for(const n in T){const pv=P[n]&&P[n].pivotID||'';if(!/^Kopek_.*TyrePivot$/.test(pv))continue;const slot=pv.replace(/_?TyrePivot$/,'');if(!P[slot]||!P[slot].pivotID)continue;mt.push(slot);const t=T[n];
+    if(t.ruined)r.push(['bad',`${slot}: шина ${n} порвана (давление ${(+t.pressure).toFixed(2)}, износ ${(+t.wear).toFixed(2)})`]);
+    else if(t.pressure<0)r.push(['warn',`${slot}: шина ${n} ни разу не накачана — накачайте`]);
+    else if(t.pressure<1.4)r.push(['warn',`${slot}: низкое давление ${(+t.pressure).toFixed(2)} (${n})`]);
+    else if(t.leak>0)r.push(['warn',`${slot}: шина ${n} травит воздух`])}
+  for(const n in P)if(/^Kopek_Wheel(_\d)?$/.test(n)&&P[n].pivotID&&!mt.includes(n))r.push(['bad',`${n}: на установленном диске нет шины`]);
+  const v=V[M.kop]||{};
+  if(v.PartsManager_gasket<0.95)r.push(['warn',`Прокладка ГБЦ ${(+v.PartsManager_gasket).toFixed(2)}`]);
+  if(v.PartsManager_pistons<0.95)r.push(['warn',`Поршни ${(+v.PartsManager_pistons).toFixed(2)}`]);
+  if(v.EngineTemperature_temperature>100)r.push(['bad',`Двигатель перегрет: ${(+v.EngineTemperature_temperature).toFixed(0)} °C`]);
+  if(v.VehicleController_fuel<8)r.push(['warn',`Мало топлива: ${(+v.VehicleController_fuel).toFixed(1)} л`]);
+  const occ=new Set(Object.values(P).map(p=>(p.pivotID||'').toLowerCase()));
+  [['kopek_pivot_distributor','распределитель зажигания'],['kopek_pivot_carburettor','карбюратор'],['kopek_pivot_ignitioncoil','катушка зажигания'],['kopek_pivot_starter','стартер'],['kopek_pivot_alternator','генератор'],['kopek_radiatorpivot','радиатор'],['kopek_pivot_fuelpump','топливный насос'],['kopek_pivot_fueltank','топливный бак'],['kopek_pivot_gearbox','коробка передач'],['kopek_pivot_cylinderhead','головка блока (ГБЦ)'],['kopek_pivot_headgasket','прокладка ГБЦ']]
+    .forEach(([pv,t])=>{if(!occ.has(pv))r.push(['bad','Пустое крепление: '+t+' (на нём ничего не закреплено)'])});
+  if(!r.length)r.push(['ok','Проблем у Kopek в сохранении не найдено']);
+  return r;
+}
+
+function patchRaw(raw,key,val){
+  const re=/\s*:\s*\{\s*"__type"\s*:\s*"[^"]*"\s*,\s*"value"\s*:\s*(\{[^{}]*\}|\[[^\]]*\]|"(?:[^"\\]|\\.)*"|[^\s,}\]]+)/y;
+  for(const nd of['"'+key.replace(/\//g,'\\/')+'"','"'+key+'"'])for(let i=raw.indexOf(nd);i>=0;i=raw.indexOf(nd,i+1)){re.lastIndex=i+nd.length;const m=re.exec(raw);if(!m)continue;
+    const s=m.index+m[0].length-m[1].length;return raw.slice(0,s)+(typeof val==='number'?String(val):JSON.stringify(val))+raw.slice(s+m[1].length)}
+  throw new Error('Не нашёл ключ в файле: '+key)}
+function cells(str){const p=str.split(';');if(p.length<3||!p[2])return null;const b=atob(p[2]),n=b.length>>1;let s=0;for(let i=0;i<n;i++)s+=b.charCodeAt(2*i)|(b.charCodeAt(2*i+1)<<8);return{n,mean:n?s/n/65535:0,head:p.slice(0,2).join(';'),len:b.length}}
+function wheelsOf(str){const p=str.split(';');if(p.length<4)return null;return p[3].split('/').map(x=>Math.max(...x.split(',').map(Number)))}
+function dirt(M,n){const g=M.G[n];if(!g)return null;const d=M.d,v=k=>g[k]&&d[g[k]]?d[g[k]].value:'';
+  const c=cells(v('cells')||''),w=wheelsOf(v('wheels')||'');return{body:c?c.mean:null,wheels:w&&w.length?w.reduce((a,b)=>a+b,0)/w.length:null,screen:!!v('screen'),soot:!!v('soot')}}
+function cleanEdits(M,n){const g=M.G[n],d=M.d,r=[];if(!g)return r;
+  if(g.cells&&d[g.cells]){const s=d[g.cells].value,c=cells(s);if(c&&c.mean>0)r.push([g.cells,c.head+';'+btoa('\0'.repeat(c.len))])}
+  if(g.wheels&&d[g.wheels]){const s=d[g.wheels].value,p=s.split(';');if(p.length>=4&&wheelsOf(s).some(x=>x>0)){p[3]=p[3].split('/').map(x=>{return x.split(',').map(()=>'0').join(',')}).join('/');r.push([g.wheels,p.join(';')])}}
+  for(const f of['screen','soot'])if(g[f]&&d[g[f]]&&d[g[f]].value)r.push([g[f],'']);return r}
+function hexOf(c){return'#'+['r','g','b'].map(k=>Math.round(c[k]*255).toString(16).padStart(2,'0')).join('')}
+function colorOf(c,hex){return{r:+(parseInt(hex.slice(1,3),16)/255).toFixed(6),g:+(parseInt(hex.slice(3,5),16)/255).toFixed(6),b:+(parseInt(hex.slice(5,7),16)/255).toFixed(6),a:c.a}}
+
+let _png=null;
+async function fullPng(){if(_png)return _png;const W=512,row=1+W*4,raw=new Uint8Array(row*W);for(let y=0;y<W;y++)raw.fill(255,y*row+1,(y+1)*row);
+  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;T[n]=c>>>0}
+  const crc=b=>{let c=~0;for(const x of b)c=T[(c^x)&255]^(c>>>8);return(~c)>>>0};
+  const ch=(t,d)=>{const o=new Uint8Array(12+d.length),dv=new DataView(o.buffer);dv.setUint32(0,d.length);for(let i=0;i<4;i++)o[4+i]=t.charCodeAt(i);o.set(d,8);dv.setUint32(8+d.length,crc(o.subarray(4,8+d.length)));return o};
+  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,W);ih[8]=8;ih[9]=6;
+  const ps=[Uint8Array.of(137,80,78,71,13,10,26,10),ch('IHDR',ih),ch('IDAT',z),ch('IEND',new Uint8Array(0))],out=new Uint8Array(ps.reduce((a,p)=>a+p.length,0));let off=0;ps.forEach(p=>{out.set(p,off);off+=p.length});
+  let s='';for(let i=0;i<out.length;i+=8192)s+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return _png=btoa(s)}
+function scrapeEdits(M,names){const r=[];for(const n of names)for(const e of(M.SC[n]||[])){r.push([e.arrKey,[]]);if(e.overKey&&M.d[e.overKey])r.push([e.overKey,''])}return r}
+function rustEdits(M,names){const r=[];for(const n of names){const k=M.R[n]&&M.R[n].rust;if(k&&M.d[k]&&M.d[k].value>0)r.push([k,0])}return r}
+if(typeof module!=='undefined')module.exports={dec,decRaw,enc,J,parse,issues,patchRaw,cleanEdits,dirt,cells,colorOf,hexOf,fullPng,rustEdits,scrapeEdits,PW0};
+
+if(typeof document!=='undefined'){
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={car:'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z',
+ open:'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+ down:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',undo:'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+ drop:'M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z',wrench:'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+ check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',key:'M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z'};
+const ico=(k,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+const LAY={find:['Находки','#3cc85a'],wheel:['Шины и колёса','#eb4034'],veh:['Машины','#4aa3ff'],job:['Работа','#ffd41f'],place:['Ориентиры','#bbbbbb'],loose:['Диски вне машины (неточно)','#ff9800'],me:['Вы','#ffffff']};
+const on={find:1,wheel:1,veh:1,job:1,place:1,loose:0,me:1};
+const JOBS=[['Дом: заказы и дрова',946,-361],['Ферма у дома',962,-141],['Ферма у дороги',1196,1448],['Городская ферма',-1645,-61],['Южная ферма',-801,-1487],['Завод: металлолом',-1748,-622],['Механик',-1624,-650],['Пекарня',1147,165],['Пивной ларёк',-1658,-596],['Поиск металлолома',661,-1039]];
+const PLACES=[['Дом',1000,-357],['Центр: магазин, заправка, завод',-1690,-620],['Северный район (милиция, чёрный рынок)',1697,1322],['Холмы (север)',-610,1350],['Лес (запад)',-740,-120],['Лес (у озера)',590,240],['Холмы (восток)',1680,-270],['Зона',1600,-1830]];
+let M=null,pts=[],sel=null,tab='Сводка',v={s:1,ox:0,oy:0},img=new Image(),imgOk=false,F={q:'',veh:'all',st:'all'};
+const PS={veh:'Kopek',sel:new Set(),col:'#c7051a'},touched=new Map();
+img.onload=()=>{imgOk=true;draw()};img.src='map.webp';
+const cv=$('#c'),cx=cv.getContext('2d');$('#pw').value=localStorage.rlpw||PW0;
+const tabs=['Сводка','Игрок','Транспорт','Покраска','Дом','Детали','Колёса','Находки'];
+$('#tabs').innerHTML=tabs.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+$('#lay').innerHTML=Object.entries(LAY).map(([k,[n,c]])=>`<button class="chip ${on[k]?'on':''}" data-l="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
+$('#lay').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;on[k]=on[k]?0:1;b.classList.toggle('on',!!on[k]);draw()};
+$('#tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('#pick').onclick=()=>$('#f').click();$('#f').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+const dr=$('#drop');['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();dr.classList.add('h')}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('h')}));
+document.addEventListener('drop',e=>{e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)};
+async function load(f){$('#e').textContent='';
+  try{if(!crypto.subtle)throw new Error('Браузер не даёт WebCrypto. Откройте файл в Chrome/Edge/Firefox.');
+    const pw=$('#pw').value.trim();localStorage.rlpw=pw;const rr=await decRaw(await f.arrayBuffer(),pw);M=parse(J(rr.raw));M.raw=rr.raw;M.gz=rr.gz;M.file=f.name;
+    touched.clear();PS.sel.clear();F={q:'',veh:'all',st:'all'};build();sel=null;tab='Сводка';
+    const fc=$('#fchip');fc.hidden=false;fc.textContent=f.name+' · '+M.keys+' ключей';dr.style.display='none';fit();render();draw()}
+  catch(err){$('#e').textContent=err.name==='OperationError'?'Не удалось расшифровать: проверьте пароль ES3 и что это файл сохранения Red Life.':'Ошибка: '+err.message}}
+const WHEEL=/wheel|tyre|tire|hubcap/i,pos=p=>p&&p.pos&&{x:p.pos.x,z:p.pos.z};
+function build(){pts=[];const P=M.P;
+  for(const n in P){const q=pos(P[n]);if(!q)continue;
+    if(n.startsWith('find:'))pts.push({n:n.slice(5),...q,l:/tyre|wheel/.test(n)?'wheel':'find',note:'Позиция из сохранения; предмет могли подобрать.'});
+    else if(WHEEL.test(n)&&!/Tyre/.test(n)&&!P[n].pivotID&&/^(Kopek|RIVA)_/.test(n))pts.push({n,...q,l:'loose',note:'Не установлен. active='+P[n].active+': позиция может быть устаревшей.'})}
+  for(const n in M.V){const p=M.V[n].VehicleController_position;if(p)pts.push({n:'Машина '+n,x:p.x,z:p.z,l:'veh',note:'Топливо: '+(+M.V[n].VehicleController_fuel||0).toFixed(1)+' л'})}
+  JOBS.forEach(j=>pts.push({n:j[0],x:j[1],z:j[2],l:'job',note:''}));PLACES.forEach(j=>pts.push({n:j[0],x:j[1],z:j[2],l:'place',note:'Приблизительно'}));
+  if(M.me)pts.push({n:'Вы',x:M.me.x,z:M.me.z,l:'me',note:''})}
+const dist=p=>M.me?Math.hypot(p.x-M.me.x,p.z-M.me.z):null,fd=m=>m==null?'':m<1000?Math.round(m)+' м':(m/1000).toFixed(1)+' км';
+const dir=p=>M.me?['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][((Math.round(Math.atan2(p.x-M.me.x,p.z-M.me.z)*4/Math.PI)%8)+8)%8]:'';
+const f1=x=>x==null?'':(+x).toFixed(2),pc=x=>x==null?'—':Math.round(x*100)+'%';
+/* ── словарь: мои русские названия (не официальная локализация игры) ── */
+const DICT={};`Aero=Аэро-обвес|обвес
+AirFilter=Воздушный фильтр
+Alternator=Генератор
+AntiRollBar=Стабилизатор поперечной устойчивости
+Boot=Крышка багажника|багажник
+BrakeDisc=Тормозной диск
+Breather=Сапун
+BumperFront=Бампер передний
+BumperRear=Бампер задний
+Caliper=Тормозной суппорт
+CamHousing=Корпус распредвала
+CamSprocket=Звёздочка распредвала
+Camshaft=Распредвал
+Camshaft2103=Распредвал 2103|спорт
+Carburettor=Карбюратор
+CarburettorOzon=Карбюратор Озон|озон
+CarburettorWebers=Карбюраторы Weber|вебер
+ClutchDisc=Диск сцепления
+CoilLead=Провод катушки зажигания
+CrankPulley=Шкив коленвала
+Crankshaft=Коленвал|коленчатый вал
+Crankshaft1600=Коленвал 1600
+CylinderHead=Головка блока цилиндров|гбц
+Distributor=Распределитель зажигания|трамблёр
+Distributor_2101=Распределитель зажигания 2101|трамблёр
+Door=Дверь
+DoorL=Дверь левая
+DoorR=Дверь правая
+Downpipe=Приёмная труба|даунпайп
+DownpipeTurbo=Приёмная труба турбо
+EngineBlock=Блок цилиндров|двигатель
+EngineBlock1600=Блок цилиндров 1600|двигатель
+EngineMount=Опора двигателя|подушка
+ExhaustManifold=Выпускной коллектор
+ExhaustMidPipe=Средняя часть выхлопа|резонатор
+ExhaustMufflerDouble=Глушитель двойной
+FanBelt=Ремень вентилятора|ремень генератора
+FanPulley=Шкив вентилятора
+Flywheel=Маховик
+FrontCrossmember=Передняя поперечина
+FrontSpring=Передняя пружина
+FrontSpring_Cut=Передняя пружина укороченная
+FuelPump=Топливный насос|бензонасос
+FuelTank=Топливный бак|бензобак
+Gearbox=Коробка передач|кпп
+GearboxMount=Опора коробки передач
+Grille=Решётка радиатора|облицовка
+GrilleS=Решётка радиатора спортивная
+HTLeads=Провода высокого напряжения|бронепровода
+HeadGasket=Прокладка ГБЦ|прокладка головки блока цилиндров
+HeadlampL=Фара левая
+HeadlampR=Фара правая
+Hood=Капот
+HoodSport=Капот спортивный
+HubCap=Колпак колеса
+IdlerArm=Маятниковый рычаг
+IgnitionCoil=Катушка зажигания|бобина
+IntakeManifold=Впускной коллектор
+Knuckle=Поворотный кулак|цапфа
+LowerArm=Нижний рычаг
+LowerHose=Нижний патрубок радиатора|шланг
+LowerLink=Нижняя тяга
+Muffler=Глушитель
+MufflerStraight=Глушитель прямоточный
+NumberPlate=Номерной знак|номер
+OilFilter=Масляный фильтр
+OilPan=Масляный поддон|картер
+OilPump=Масляный насос
+PanhardRod=Тяга Панара
+Piston=Поршень
+PressurePlate=Корзина сцепления
+PropshaftFront=Карданный вал передний
+PropshaftRear=Карданный вал задний
+Radiator=Радиатор
+RearAxle=Задний мост
+RearDamper=Задний амортизатор
+RearDrum=Задний тормозной барабан
+RearLightL=Задний фонарь левый|стоп
+RearLightR=Задний фонарь правый|стоп
+RearLightSL=Задний фонарь доп. левый
+RearLightSR=Задний фонарь доп. правый
+RearSpring=Задняя пружина
+RearSpring_Cut=Задняя пружина укороченная
+RockerCover=Клапанная крышка
+Skirt=Порог|юбка
+SkirtFront=Юбка передняя
+SkirtLeft=Юбка левая
+SkirtRight=Юбка правая
+SparkPlug=Свеча зажигания
+Spoiler=Спойлер
+SpoilerWing=Крыло спойлера
+Starter=Стартер
+SteeringBox=Рулевой редуктор
+SteeringColumn=Рулевая колонка
+SteeringRods=Рулевые тяги
+Thermostat=Термостат
+TimingChain=Цепь ГРМ
+TimingCover=Крышка ГРМ
+TopBaggage=Багажник на крышу (старый)|крыша
+RoofRack=Багажник на крышу|крыша
+UpperArm=Верхний рычаг
+UpperHose=Верхний патрубок радиатора|шланг
+UpperLink=Верхняя тяга
+WaterPump=Водяной насос|помпа
+Wheel=Диск колеса|колесо
+WheelLug=Диск колеса Lug
+WheelS=Диск колеса S
+Wheel_Tyre=Шина|покрышка|резина
+WheelLug_Tyre=Шина Lug
+WheelS_TyreS=Шина S
+TyreLug=Шина Lug
+Tyre_615_13=Шина 615/13
+Dash Clock=Часы на панели
+Paint tin=Банка краски
+Battery Charger=Зарядное устройство
+ShortPlank=Короткая доска|доска
+Slaked lime=Гашёная известь
+Whitewash brush=Кисть для побелки`.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0){const [t,...s]=l.slice(i+1).split('|');DICT[l.slice(0,i).toLowerCase()]={t,s:s.join(' ')}}});
+const nrm=s=>String(s).toLowerCase().replace(/ё/g,'е');
+function base(n){const p=M.P[n];if(/^(factory|kolya):/.test(n))return(p&&p.prefab)||n;if(n.startsWith('find:'))return(p&&p.prefab)||n.slice(5);return n.replace(/^(Kopek|RIVA)_/,'').replace(/_\d(?=_|$)/g,'').replace(/_(L|R)(_Cut)?$/,'$2')}
+function ru(n){let t=DICT[base(n).toLowerCase()],s='';const m=n.match(/^(?:Kopek_|RIVA_)?(Door|Skirt)([FR])([LR])$/);
+  if(m){t=DICT[m[1].toLowerCase()];s=' '+(m[2]==='F'?'передняя':'задняя')+' '+(m[3]==='L'?'левая':'правая')}else if(/_L(_|$)/.test(n))s=' (левый)';else if(/_R(_|$)/.test(n))s=' (правый)';
+  return t?{t:t.t+s+(/^(factory|kolya):/.test(n)?' · куплено':''),k:t.s}:{t:'',k:''}}
+const COND=[['gasket','Прокладка ГБЦ','прокладка головки блока цилиндров гбц'],['pistons','Поршни','поршень двигатель мотор'],['belt','Ремень (есть/нет)','ремень грм вентилятора'],['mount','Опоры двигателя','опора подушка']];
+/* ── принадлежность деталей машине ── */
+function vehOf(n,d=0){const p=M.P[n]||{};if(/^kopek1200:|^Kopek_/.test(n))return'Kopek';if(/^riva:|^RIVA_/.test(n))return'RIVA';
+  const pv=p.pivotID||'';if(/^kopek/i.test(pv))return'Kopek';if(/^riva/i.test(pv))return'RIVA';
+  if(/^(kolya|factory):/.test(pv)&&d<3)return vehOf(pv.split('_')[0],d+1);return n.startsWith('find:')?'world':'other'}
+const attached=n=>/:shell:/.test(n)||!!(M.P[n]&&M.P[n].pivotID);
+const VL={Kopek:'Kopek',RIVA:'RIVA',world:'В мире',other:'Прочее'};
+function occ(pv){const l=pv.toLowerCase();return Object.keys(M.P).find(n=>(M.P[n].pivotID||'').toLowerCase()===l)}
+/* ── правки ── */
+function stage(k,val){if(!touched.has(k))touched.set(k,M.d[k].value);M.d[k].value=val}
+function reparse(){const o=M;M=parse(o.d);M.raw=o.raw;M.gz=o.gz;M.file=o.file;build();render();draw()}
+function bar(){const b=$('#bar');if(!M||!touched.size){b.style.display='none';return}b.style.display='block';
+  b.innerHTML=`<div class="snack"><b>Правок: ${touched.size}</b><span class="sp"></span><button class="btn x sm" id="rs">${ico('undo')} Отменить все</button><button class="btn f sm" id="dl">${ico('down')} Скачать копию</button></div>${M.gz?'<div class="bad">файл был сжат, запись недоступна</div>':''}<div class="m" style="font-size:12px;margin-top:4px">Исходный файл не меняется: скачается копия «_edited». Сохраните оригинал и проверьте копию в игре.</div>`;
+  $('#dl').onclick=exportSave;$('#rs').onclick=()=>{touched.forEach((v,k)=>M.d[k].value=v);touched.clear();reparse()}}
+async function exportSave(){try{if(M.gz)throw new Error('исходный файл был сжат gzip');let raw=M.raw;touched.forEach((v,k)=>{raw=patchRaw(raw,k,M.d[k].value)});J(raw);
+  const out=await enc(raw,$('#pw').value.trim()),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out]));a.download=M.file.replace(/(\.[^.]*)?$/,'_edited$1');a.click();$('#e').textContent='';toast('Копия сохранена: '+a.download)}catch(e){$('#e').textContent='Экспорт не удался: '+e.message}}
+function clean(n){(n==='*'?Object.keys(M.G):[n]).forEach(x=>cleanEdits(M,x).forEach(([k,v])=>stage(k,v)));toast('Загрязнение обнулено в копии');reparse()}
+function repairKop(kind){const vk=M.VK[M.kop];if(!vk)return;const c=vk['VehicleController:condition_data'];
+  if(kind==='gasket'){stage(vk.PartsManager_gasket,1);if(c)stage(c,M.d[c].value.replace(/(\|g=)[\d.]+/,'$11'))}
+  else if(kind==='pistons'){stage(vk.PartsManager_pistons,1);if(c)stage(c,M.d[c].value.replace(/(\|e=)[\d.]+/,'$11').replace(/(\|r=)[\d.]+/,'$11'))}toast('Износ сброшен в копии');reparse()}
+function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const b=$('#body');if(!M){b.innerHTML='<p class="m">Загрузите сохранение, чтобы увидеть данные.</p>';return}const st=b.scrollTop;
+  b.innerHTML={'Сводка':sum,'Игрок':player,'Транспорт':trans,'Покраска':paint,'Дом':house,'Детали':parts,'Колёса':tyres,'Находки':finds}[tab]();b.scrollTop=st;bar();if(tab==='Детали')partsTable()}
+$('#body').onclick=e=>{const t=e.target;if(houseClick(t)||playerClick(t))return;const d=n=>{const x=t.closest('['+n+']');return x&&x.getAttribute(n)};
+  const r=t.closest('[data-p]');if(r&&!t.closest('button'))pick(+r.dataset.p,1);
+  let k;if(k=d('data-cl'))clean(k);else if(k=d('data-rp')||d('data-fx'))repairKop(k);
+  else if(k=d('data-pc'))setColor(k);else if(k=d('data-z'))zoneToggle(k);else if(k=d('data-pg'))pgroup(k);
+  else if(k=d('data-vs')){PS.veh=k;PS.sel.clear();render()}
+  else if(k=d('data-fv')){F.veh=k;render()}else if(k=d('data-fs')){F.st=k;render()}
+  else if(t.closest('#pok')){const h=parseHex($('#phx').value);h?setColor(h):$('#phx').classList.add('bad')}};
+$('#body').onchange=e=>{const t=e.target;if(houseChange(t)||playerChange(t))return;if(t.dataset.ps){t.checked?PS.sel.add(t.dataset.ps):PS.sel.delete(t.dataset.ps);render()}
+  else if(t.id==='pcc')setColor(t.value);else if(t.id==='phx'){const h=parseHex(t.value);h?setColor(h):t.classList.add('bad')}};
+$('#body').oninput=e=>{const t=e.target;if(playerInput(t))return;if(t.id==='q'){F.q=t.value;partsTable()}else if(t.id==='pcc'){$('#phx').value=t.value;PS.col=t.value}else if(t.id==='phx'||t.id==='hhx')t.classList.remove('bad');else if(t.id==='hcc'){$('#hhx').value=t.value;HS.col=t.value}};
+/* ── вкладки ── */
+function sum(){const v=M.V[M.kop]||{},c=v.cond||{};
+  let h=`<div class="card"><h3>Проблемы Kopek</h3>${issues(M).map(i=>`<div class="iss ${i[0]}">${esc(i[1])}</div>`).join('')}</div>`;
+  if(M.kop)h+=`<div class="card"><h3>Kopek</h3><div class="kv"><div><span>Топливо</span><b>${f1(v.VehicleController_fuel)} л</b></div><div><span>Температура</span><b>${f1(v.EngineTemperature_temperature)} °C</b></div><div><span>Пробег</span><b>${f1(v['VehicleController:odometer_km'])} км</b></div><div><span>Ремень ГРМ</span><b>${v.PartsManager_belt?'есть':'нет'}</b></div><div><span>Прокладка ГБЦ</span><b>${f1(v.PartsManager_gasket)}</b></div><div><span>Поршни</span><b>${f1(v.PartsManager_pistons)}</b></div><div><span>Двигатель</span><b>${f1(c.e)}</b></div><div><span>Коробка / задний мост</span><b>${f1(c.g)} / ${f1(c.r)}</b></div></div></div>`;
+  h+=`<div class="card"><h3>Ключевые крепления Kopek</h3>`+[['Kopek_GrillePivot','Решётка радиатора'],['kopek_pivot_distributor','Распределитель зажигания'],['kopek_pivot_carburettor','Карбюратор'],['kopek_pivot_ignitioncoil','Катушка зажигания'],['kopek_pivot_headgasket','Прокладка ГБЦ'],['Kopek_RadiatorPivot','Радиатор'],['Kopek_TopBaggagePivot','Багажник на крыше']].map(([pv,l])=>{const n=occ(pv);if(!n)return`<div class="row"><div class="grow">${l}</div><span class="bd bad">пусто</span></div>`;const p=M.P[n],b=[...(p.boltStages||[]),...(p.pivotBoltStages||[])];
+    return`<div class="row"><div class="grow">${l}<div class="lbl">${esc(ru(n).t||n)}${b.length?' · болты '+b.join('/'):''}</div></div><span class="bd ok">стоит</span></div>`}).join('')+`</div>`;
+  const keys=Object.keys(M.S).filter(k=>/money|day|second|hunger|thirst|fatigue|bladder|play.?time/i.test(k)).slice(0,20);
+  if(keys.length)h+=`<div class="card"><h3>Игрок и мир</h3><div class="kv">${keys.map(k=>`<div><span>${esc(k)}</span><b>${esc(typeof M.S[k]==='number'?+(+M.S[k]).toFixed(3):M.S[k])}</b></div>`).join('')}</div></div>`;return h}
+function trans(){const names=Object.keys(M.V).filter(n=>M.V[n].VehicleController_position||M.G[n]);
+  let h=`<div class="card"><p class="m" style="font-size:13px">«Очистить» обнуляет данные загрязнения (кузов, колёса, стекло) в копии сохранения. Проценты условные: так я прочитал числа в файле.</p><button class="btn t" data-cl="*">${ico('drop')} Очистить все машины</button></div><div class="card"><h3>Машины</h3>`;
+  names.forEach(n=>{const d=dirt(M,n),vv=M.V[n],e=cleanEdits(M,n).length,p=vv.VehicleController_position;
+    h+=`<div class="row"><div class="grow"><b>${esc(n)}</b>${vv.__mud?' <span class="bd warn">mudsink</span>':''}<div class="lbl">${p?Math.round(p.x)+', '+Math.round(p.z)+' · ':''}бак ${f1(vv.VehicleController_fuel)} л</div>`+(d?`<div class="lbl" style="margin-top:6px">Кузов ${pc(d.body)}</div><div class="pb"><i style="width:${Math.min(100,(d.body||0)*100)}%"></i></div><div class="lbl" style="margin-top:4px">Колёса ${pc(d.wheels)} · стекло ${d.screen?'грязное':'чистое'}</div><div class="pb"><i style="width:${Math.min(100,(d.wheels||0)*100)}%"></i></div>`:'<div class="lbl">данных о загрязнении нет</div>')+`</div>${d?(e?`<button class="btn t sm" data-cl="${esc(n)}">${ico('drop',16)} Очистить</button>`:'<span class="bd ok">чисто</span>'):''}</div>`});
+  h+='</div>';const vv=M.V[M.kop];
+  if(vv)h+=`<div class="card"><h3>Износ деталей Kopek</h3>`+COND.slice(0,2).map(([k,t])=>`<div class="row"><div class="grow">${t}<div class="lbl">PartsManager_${k}</div></div><b>${f1(vv['PartsManager_'+k])}</b>${vv['PartsManager_'+k]<1?`<button class="btn t sm" data-rp="${k}">${ico('wrench',16)} Починить</button>`:'<span class="bd ok">целая</span>'}</div>`).join('')+`<p class="m" style="font-size:12px">Ремонт ставит износ в 1 (в двух местах файла сразу).</p></div>`;
+  h+=rustCard()+scratchCard();
+  if(names.some(n=>/^Транспорт/.test(n)))h+=`<p class="m" style="font-size:12px">«Транспорт xxxxxx» — машины, которые игра хранит по идентификатору без названия модели. Если две стоят в одной точке, это, возможно, дубль.</p>`;return h}
+/* ── покраска ── */
+const PAL=['#c7051a','#e53935','#ff4748','#ff7043','#ff9800','#ffc107','#ffeb3b','#9ccc65','#43a047','#1b5e20','#00897b','#26c6da','#1f6feb','#0d47a1','#3949ab','#7e57c2','#8e24aa','#ec407a','#795548','#8b704f','#c9b37e','#ffffff','#b4b4b4','#242424'];
+const plist=()=>{const r=[];for(const k in M.d)if(k.endsWith('_paintColor')&&!k.startsWith('housepaint'))r.push(k.slice(0,-11));return r.sort()};
+const isRack=n=>(M.P[n]||{}).prefab==='RoofRack'||n==='Kopek_TopBaggage';
+const zoneOf=n=>/:shell:/.test(n)?'Кузов':/_(Door|Hood|Boot)/.test(n)?'Двери, капот, багажник':/^Kopek_(Skirt|Spoiler|Aero)/.test(n)?'Обвес':isRack(n)?'Багажник на крыше':'Прочее';
+const plabel=n=>/:shell:/.test(n)?n.split(':').pop():ru(n).t||n;
+const hexc=n=>hexOf(M.d[n+'_paintColor'].value);
+function parseHex(s){s=String(s).trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(s))s=s.split('').map(c=>c+c).join('');return/^[0-9a-f]{6}$/i.test(s)?'#'+s.toLowerCase():null}
+const SH='kopek1200:shell:',RH='riva:shell:',GLS='fill:#2b3a42;stroke:#10181c;stroke-width:1',isRack2=n=>isRack(n);
+/* ── схема Kopek: левый борт, правый борт, вид сверху (по скриншотам игры) ── */
+const BODY='M66,142 L62,118 Q60,102 72,100 L156,98 L196,56 Q200,50 208,50 L318,50 Q326,50 332,56 L370,96 L486,106 Q496,108 498,120 L494,142 L424,142 A34,34 0 0 0 356,142 L174,142 A34,34 0 0 0 106,142 Z';
+const rackNames=()=>plist().filter(isRack);
+const sideDec0=`<line x1="40" y1="179" x2="520" y2="179" stroke="rgba(128,128,128,.35)"/><rect x="486" y="124" width="20" height="18" rx="6" fill="#b0bec5"/><rect x="48" y="124" width="20" height="18" rx="6" fill="#b0bec5"/>`+[140,390].map(x=>`<circle cx="${x}" cy="150" r="27" fill="#111"/><circle cx="${x}" cy="150" r="16" fill="#9aa0a6"/><circle cx="${x}" cy="150" r="5" fill="#555"/>`).join('');
+const sideDec1=`<circle cx="490" cy="113" r="6" fill="#fff8e1" stroke="#777"/><rect x="59" y="106" width="6" height="12" rx="2" fill="#b71c1c"/><rect x="330" y="104" width="16" height="4" rx="2" fill="#cfd8dc"/><rect x="252" y="104" width="16" height="4" rx="2" fill="#cfd8dc"/>`;
+function sideZones(sd){const L=sd==='L',p=s=>'Kopek_'+s;return[
+ ['b'+sd,'Кузов',[SH+'Body'],`<path d="${BODY}"/>`,`<polygon points="184,96 266,96 266,60 204,60" style="${GLS}"/><polygon points="272,96 344,96 322,60 272,60" style="${GLS}"/>`],
+ ['fr'+sd,'Крыло переднее',[SH+'FenderF'+sd],'<path d="M354,98 L370,96 L486,106 Q496,108 498,120 L494,142 L424,142 A34,34 0 0 0 356,142 Z"/>'],
+ ['rr'+sd,'Крыло заднее',[SH+'FenderR'+sd],'<path d="M178,98 L156,98 L72,100 Q60,102 62,118 L66,142 L106,142 A34,34 0 0 1 174,142 L178,142 Z"/>'],
+ ['df'+sd,'Дверь передняя',[p('DoorF'+sd)],'<path d="M272,98 H348 L354,142 H272 Z"/>',`<polygon points="274,96 344,96 322,60 274,60" style="${GLS}"/>`],
+ ['dr'+sd,'Дверь задняя',[p('DoorR'+sd)],'<path d="M180,98 H268 V142 H180 Z"/>',`<polygon points="184,96 266,96 266,60 204,60" style="${GLS}"/>`],
+ ['bt'+sd,'Порог (кузов)',[SH+'Bottom'+sd],'<path d="M176,134 H356 V142 H176 Z"/>'],
+ ['sl'+sd,'Юбка боковая',[p(L?'SkirtLeft':'SkirtRight')],'<rect x="178" y="143" width="176" height="6" rx="2"/>'],
+ ['sf'+sd,'Юбка передняя',[p('SkirtFront')],'<rect x="484" y="134" width="16" height="12" rx="3"/>'],
+ ['sa'+sd,'Юбка перед. угловая',[p('SkirtF'+sd)],'<rect x="424" y="143" width="58" height="7" rx="2"/>'],
+ ['sz'+sd,'Юбка задняя угловая',[p('SkirtR'+sd)],'<rect x="70" y="143" width="36" height="7" rx="2"/>'],
+ ['ae'+sd,'Аэро-обвес',[p('Aero')],'<rect x="480" y="150" width="32" height="5" rx="2"/>'],
+ ['sp'+sd,'Спойлер',[p('Spoiler')],'<rect x="60" y="91" width="44" height="6" rx="2"/>'],
+ ['wg'+sd,'Крыло спойлера',[p('SpoilerWing')],'<rect x="52" y="76" width="54" height="8" rx="2"/>'],
+ ...(L?[]:[['fl','Лючок бензобака',[SH+'FuelFlap'],'<circle cx="124" cy="108" r="7"/>']]),
+ ['rk'+sd,'Багажник на крыше',rackNames,'<rect x="202" y="40" width="120" height="6" rx="2"/><rect x="224" y="45" width="5" height="8"/><rect x="296" y="45" width="5" height="8"/>']]}
+const topDec=[[112,5,56,10],[362,5,56,10],[112,175,56,10],[362,175,56,10]].map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="4" fill="#111"/>`).join('');
+const bars=[...Array(7)].map((_,i)=>`<line x1="214" x2="312" y1="${46+i*16}" y2="${46+i*16}" stroke="rgba(0,0,0,.5)" stroke-width="2.5" pointer-events="none"/>`).join('');
+function topZones(){const p=s=>'Kopek_'+s;return[
+ ['bT','Кузов',[SH+'Body'],'<path d="M84,14 H462 Q492,16 498,42 V148 Q492,174 462,176 H84 Q60,174 60,148 V42 Q60,16 84,14 Z"/>',`<polygon points="324,34 372,30 372,160 324,156" style="${GLS}"/><polygon points="156,36 202,32 202,158 156,154" style="${GLS}"/>`],
+ ['btT','Багажник',[p('Boot')],'<path d="M70,28 H156 V162 H70 Q62,160 62,150 V40 Q62,30 70,28 Z"/>'],
+ ['hdT','Капот',[p('Hood')],'<path d="M372,26 H466 Q488,28 490,48 V142 Q488,162 466,164 H372 Z"/>'],
+ ['hsT','Спорт-капот',[p('HoodSport')],'<rect x="392" y="46" width="76" height="98" rx="10"/>'],
+ ['rfT','Крыша (часть кузова)',[SH+'Body'],'<rect x="202" y="30" width="122" height="130" rx="18"/>'],
+ ['rkT','Багажник на крыше',rackNames,'<rect x="210" y="38" width="106" height="114" rx="5"/>',bars],
+ ['aeT','Аэро-обвес',[p('Aero')],'<rect x="496" y="40" width="12" height="110" rx="4"/>'],
+ ['spT','Спойлер',[p('Spoiler')],'<rect x="46" y="40" width="14" height="110" rx="4"/>'],
+ ['wgT','Крыло спойлера',[p('SpoilerWing')],'<rect x="32" y="30" width="14" height="130" rx="4"/>'],
+ ['flT','Лючок бензобака',[SH+'FuelFlap'],'<circle cx="110" cy="168" r="6"/>']]}
+function rivaZones(){return[
+ ['bT','Кузов',[RH+'Body'],'<path d="M80,16 H470 Q494,18 498,44 V146 Q494,172 470,174 H80 Q60,172 60,146 V44 Q60,18 80,16 Z"/>',`<polygon points="326,34 376,30 376,160 326,156" style="${GLS}"/><polygon points="150,34 196,32 196,158 150,156" style="${GLS}"/>`],
+ ['hdT','Капот',[RH+'Hood'],'<path d="M378,24 H468 Q488,26 490,46 V144 Q488,164 468,166 H378 Z"/>'],
+ ['btT','Багажник',[RH+'Boot'],'<path d="M68,26 H150 V164 H68 Q62,162 62,150 V40 Q62,28 68,26 Z"/>'],
+ ['dlT','Дверь левая',[RH+'DoorL'],'<rect x="204" y="8" width="130" height="14" rx="5"/>'],['drT','Дверь правая',[RH+'DoorR'],'<rect x="204" y="168" width="130" height="14" rx="5"/>'],
+ ['flT','Лючок бензобака',[RH+'FuelFlap'],'<circle cx="110" cy="168" r="6"/>']]}
+const lab=(t,x,y,a)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" style="fill:var(--ov);font-size:12px;font-weight:500">${t}</text>`;
+const SCH={Kopek:()=>[{t:'Левый борт · перёд →',x:14,a:'start',tf:'',zs:sideZones('L'),d0:sideDec0,d1:sideDec1},{t:'← перёд · правый борт',x:546,a:'end',tf:'translate(560,0) scale(-1,1)',zs:sideZones('R'),d0:sideDec0,d1:sideDec1,fl:1},{t:'Вид сверху · перёд →',x:14,a:'start',tf:'',zs:topZones(),d0:topDec,d1:''}],
+ RIVA:()=>[{t:'Вид сверху · перёд → (схема условная)',x:14,a:'start',tf:'',zs:rivaZones(),d0:topDec,d1:''}]};
+const zparts=z=>typeof z[2]==='function'?z[2]():z[2].filter(n=>M.d[n+'_paintColor']);
+const allZones=vh=>SCH[vh]().flatMap(v=>v.zs);
+function zone(z){const ps=zparts(z);if(!ps.length)return'';const at=ps.filter(attached);
+  if(at.length){const hx=hexc(at[0]),s=at.every(n=>PS.sel.has(n));return`<g data-z="${z[0]}" class="z" style="fill:${hx};stroke:${s?'var(--p)':'rgba(0,0,0,.55)'};stroke-width:${s?3.5:1.2};stroke-linejoin:round"><title>${z[1]} · ${hx}</title>${z[3]}${z[4]||''}</g>`}
+  return''}
+function schema(vh){if(!SCH[vh])return'';const V=SCH[vh](),H=196;let s=`<svg viewBox="0 0 560 ${V.length*H}" class="schema" role="img" aria-label="Схема ${vh}">`;
+  V.forEach((w,i)=>{const mir=w.fl;s+=`<g transform="translate(0,${i*H})">${lab(w.t,w.x,12,w.a)}<g transform="translate(0,6)"><g transform="${w.tf}">${w.d0}${w.zs.map(zone).join('')}${w.d1}</g></g></g>`});return s+'</svg>'}
+function zoneToggle(id){const z=allZones(PS.veh).find(x=>x[0]===id);if(!z)return;const at=zparts(z).filter(attached);if(!at.length)return;const all=at.every(n=>PS.sel.has(n));at.forEach(n=>all?PS.sel.delete(n):PS.sel.add(n));render()}
+function setColor(hex){PS.col=hex;const names=[...PS.sel].filter(n=>attached(n)&&vehOf(n)===PS.veh&&M.d[n+'_paintColor']);
+  if(!names.length){toast('Цвет выбран. Теперь выберите детали на схеме или в списке');render();return}
+  names.forEach(n=>{const k=n+'_paintColor';stage(k,colorOf(M.d[k].value,hex))});toast(`Цвет ${hex} применён: ${names.length} дет.`);render()}
+const PGR=[['Все установленные',()=>1],['Кузов',n=>zoneOf(n)==='Кузов'],['Двери, капот, багажник',n=>zoneOf(n)==='Двери, капот, багажник'],['Обвес',n=>zoneOf(n)==='Обвес'],['Багажник на крыше',n=>zoneOf(n)==='Багажник на крыше']];
+function pgroup(g){if(g==='-')PS.sel.clear();else{const f=PGR.find(x=>x[0]===g)[1];plist().filter(n=>vehOf(n)===PS.veh&&attached(n)&&f(n)).forEach(n=>PS.sel.add(n))}render()}
+function paint(){const L=plist(),vs=['Kopek','RIVA'].filter(x=>L.some(n=>vehOf(n)===x));if(!vs.length)return'<p class="m">В этом сохранении нет окрашиваемых деталей машин.</p>';if(!vs.includes(PS.veh))PS.veh=vs[0];
+  const mine=L.filter(n=>vehOf(n)===PS.veh),att=mine.filter(attached),det=mine.filter(n=>!attached(n)),n=[...PS.sel].filter(x=>att.includes(x)).length;
+  let h=`<div class="seg">${vs.map(x=>`<button class="${x===PS.veh?'on':''}" data-vs="${x}">${x}</button>`).join('')}</div>`;
+  h+=`<div class="card"><h3>Схема · нажмите деталь</h3>${schema(PS.veh)}<p class="m" style="font-size:12px;text-align:center">На схеме только установленные детали. Откреплённые не красятся, они перечислены ниже. Крыша кузова — часть детали «Кузов».</p>
+   <div class="chips">${PGR.filter(([g,f])=>g==='Все установленные'||att.some(x=>f(x)&&true)).filter(([g])=>PS.veh==='Kopek'||g==='Все установленные'||g==='Кузов'||g==='Двери, капот, багажник').map(([g])=>`<button class="chip" data-pg="${g}">${g}</button>`).join('')}<button class="chip" data-pg="-">Снять выделение</button></div></div>`;
+  h+=`<div class="card"><h3>Цвет · выбрано деталей: ${n}</h3><div class="pal">${PAL.map(c=>`<i data-pc="${c}" title="${c}" style="background:${c}" class="${c===PS.col?'on':''}"></i>`).join('')}</div>
+   <div class="cust"><input type="color" id="pcc" value="${PS.col}" title="Палитра, пипетка и RGB-ползунки"><input id="phx" class="field" value="${PS.col}" maxlength="12" spellcheck="false" autocomplete="off" placeholder="#rrggbb" title="HEX: #rrggbb или rgb" onfocus="this.select()"><button class="btn f" id="pok">${ico('drop',16)} Применить</button></div>
+   <p class="m" style="font-size:12px;margin:8px 0 0">Нажатие на цвет сразу применяет его к выбранным деталям. Выделение остаётся, можно пробовать другие цвета.</p></div>`;
+  const groups={};att.forEach(x=>(groups[zoneOf(x)]??=[]).push(x));
+  h+=`<div class="card"><h3>Детали ${PS.veh} (${att.length} установлено)</h3>`+Object.keys(groups).map(g=>`<div class="lbl" style="margin:10px 0 2px">${g}</div>`+groups[g].map(x=>`<label class="row"><input type="checkbox" data-ps="${esc(x)}" ${PS.sel.has(x)?'checked':''}><span class="sw" style="background:${hexc(x)}"></span><div class="grow">${esc(plabel(x))}<div class="lbl">${hexc(x)}${touched.has(x+'_paintColor')?' · <span class="warn">изменено</span>':''}</div></div></label>`).join('')).join('');
+  if(det.length)h+=`<details class="dt"><summary>Откреплены, не красятся (${det.length})</summary>${det.map(x=>`<div class="row" style="opacity:.6"><span class="sw" style="background:${hexc(x)}"></span><div class="grow">${esc(plabel(x))}<div class="lbl">${esc(x)}</div></div><span class="bd mut">откреплена</span></div>`).join('')}</details>`;return h+'</div>'}
+
+
+
+/* ── игрок: деньги и состояния ── */
+const NEEDS=[['PlayerHunger','Голод'],['PlayerThirst','Жажда'],['PlayerBladder','Мочевой пузырь'],['PlayerFatigue','Сонливость'],['PlayerStress','Стресс']];
+const NEXTRA=[['PlayerStarving','Истощение'],['PlayerParched','Обезвоживание'],['PlayerStrain','Перенапряжение'],['PlayerHangover','Похмелье'],['PlayerBladderPending','Накопленный позыв'],['PlayerTeaLift','Бодрость от чая'],['world_playerDrunk','Опьянение']];
+const LIFE={drinks:'Выпито',earned:'Заработано',spent:'Потрачено',kmDriven:'Проехано, км',kmWalked:'Пройдено пешком, км',meals:'Приёмов пищи',nights:'Ночей',passedOut:'Потерь сознания',wetSelf:'Не успел в туалет'};
+const pv=k=>M.d[k]?+M.d[k].value:null,c1=v=>(v*10).toFixed(1).replace('.',',');
+const cellsHtml=(k,v)=>`<div class="cells" data-cells="${k}">`+[...Array(10)].map((_,i)=>{const f=Math.max(0,Math.min(1,v*10-i));return`<i data-nc="${k}|${i}" style="--f:${Math.round(f*100)}%" class="${f>=1?'on':f>0?'h':''}"></i>`}).join('')+'</div>';
+const setNum=(k,v)=>{if(!M.d[k])return;const x=Math.round(Math.max(0,Math.min(1,v))*1000)/1000;stage(k,x)};
+function needRow(k,t){const v=pv(k);if(v==null)return'';return`<div class="row need" data-need="${k}"><div class="grow"><b>${t}</b>${cellsHtml(k,v)}<input type="range" min="0" max="1" step="0.01" value="${v}" data-nv="${k}"></div><div class="nv"><b data-nl="${k}">${c1(v)}</b><span class="lbl">/10</span><div class="lbl" data-nr="${k}">${v.toFixed(3)}</div><button class="btn x sm" data-n0="${k}" title="Обнулить">0</button></div></div>`}
+function player(){const m=pv('PlayerMoney');let h=`<div class="card"><h3>Деньги</h3>`;
+  if(m==null)h+='<p class="m">Ключ PlayerMoney не найден.</p>';else h+=`<div class="cust"><input id="mon" class="field" style="width:170px;text-transform:none;font-family:inherit" inputmode="decimal" value="${m.toFixed(2)}" onfocus="this.select()"><button class="btn f" data-mset="1">${ico('check',16)} Установить</button></div><div class="chips"><button class="chip" data-ma="100">+100</button><button class="chip" data-ma="1000">+1 000</button><button class="chip" data-ma="10000">+10 000</button><button class="chip" data-ma="100000">+100 000</button></div><p class="m" style="font-size:12px;margin:6px 0 0">Пишется сразу в два ключа: PlayerMoney и PlayerMoneyExact.</p>`;
+  h+=`</div><div class="card"><h3>Состояния · ячейка = 0,1</h3><p class="m" style="font-size:12px;margin:0 0 4px">0 — потребности нет, 1 — максимум. Нажмите на ячейку или двигайте ползунок. Сонливость 0,543 = 5,4 ячейки.</p>${NEEDS.map(([k,t])=>needRow(k,t)).join('')}</div>`;
+  const ex=NEXTRA.filter(([k])=>pv(k)!=null);
+  if(ex.length)h+=`<div class="card"><details class="dt" ${ex.some(([k])=>pv(k)>0)?'open':''}><summary><b>Дополнительные состояния</b> (по названиям ключей)</summary>${ex.map(([k,t])=>needRow(k,t)).join('')}</details></div>`;
+  const dv=pv('PlayerDirty');if(dv!=null)h+=`<div class="card"><h3>Грязь персонажа</h3><div class="row"><div class="grow"><b>Чистота</b>${cellsHtml('PlayerDirty',dv).replace(/data-nc/g,'data-x')}<div class="lbl">PlayerDirty ${dv.toFixed(3)} + карта PlayerGrime</div></div><button class="btn t sm" data-wash="1">${ico('drop',16)} Помыться</button></div></div>`;
+  const ls=M.d.PlayerLifeStats&&String(M.d.PlayerLifeStats.value);if(ls){const o=Object.fromEntries(ls.split(';').map(x=>x.split('=')));h+=`<div class="card"><h3>Статистика жизни (только просмотр)</h3><div class="kv">${Object.keys(LIFE).filter(k=>o[k]!=null).map(k=>`<div><span>${LIFE[k]}</span><b>${esc(isNaN(+o[k])?o[k]:(+o[k]%1?(+o[k]).toFixed(1):o[k]))}</b></div>`).join('')}</div></div>`}
+  return h}
+function setMoney(x){if(!isFinite(x)||x<0||x>999999999){toast('Сумма должна быть от 0 до 999 999 999');return}const v=Math.round(x*100)/100;['PlayerMoney','PlayerMoneyExact'].forEach(k=>{if(M.d[k])stage(k,v)});toast('Деньги: '+v.toLocaleString('ru-RU'));render()}
+function playerClick(t){const d=n=>{const x=t.closest('['+n+']');return x&&x.getAttribute(n)};let k;
+  if(k=d('data-nc')){const [key,i]=k.split('|'),v=pv(key),target=(+i+1)/10;setNum(key,Math.abs(v-target)<0.005?+i/10:target);render();return 1}
+  if(k=d('data-n0')){setNum(k,0);render();return 1}
+  if(d('data-mset')){setMoney(parseFloat(String($('#mon').value).replace(/\s/g,'').replace(',','.')));return 1}
+  if(k=d('data-ma')){setMoney((pv('PlayerMoney')||0)+ +k);return 1}
+  if(d('data-wash')){if(M.d.PlayerDirty)stage('PlayerDirty',0);const g=M.d.PlayerGrime;if(g&&String(g.value))stage('PlayerGrime',String(g.value).split(';').map((p,i)=>i===0?p:p.split(',').map(()=>'0').join(',')).join(';'));toast('Персонаж вымыт в копии');render();return 1}
+  return 0}
+function playerInput(t){if(t.dataset.nv){const v=+t.value,k=t.dataset.nv,row=t.closest('.row');row.querySelector('[data-nl]').textContent=c1(v);row.querySelector('[data-nr]').textContent=v.toFixed(3);row.querySelectorAll('.cells i').forEach((el,i)=>{const f=Math.max(0,Math.min(1,v*10-i));el.style.setProperty('--f',Math.round(f*100)+'%');el.className=f>=1?'on':f>0?'h':''});return 1}return 0}
+function playerChange(t){if(t.dataset.nv){setNum(t.dataset.nv,+t.value);render();return 1}if(t.id==='mon'){setMoney(parseFloat(String(t.value).replace(/\s/g,'').replace(',','.')));return 1}return 0}
+/* ── царапины ── */
+const MESH={Body:'Кузов',BottomR:'Порог правый',BottomL:'Порог левый',FenderRR:'Крыло заднее правое',FenderRL:'Крыло заднее левое',FenderFR:'Крыло переднее правое',FenderFL:'Крыло переднее левое',Bottom:'Днище',LowerDash:'Нижняя часть торпеды',FuelCapFlap:'Лючок бензобака',ParcelShelfBoard:'Задняя полка',BootWall:'Стенка багажника',capot:'Капот',kuzow:'Кузов (ЗИК)',kuzowDoor:'Дверь кузова',body:'Кузов',Headlights:'Фары',Headlightglass:'Стекло фар',IndicatorsLeft:'Указатели левые',IndicatorsRight:'Указатели правые',FuelCap:'Крышка бака',kuzowLockL:'Замок кузова (л)',kuzowLockR:'Замок кузова (п)'};
+const meshRu=m=>{const last=m.split('/').pop().replace(/\[\d+\]/g,'');return MESH[last]||last};
+function scratchCard(){const names=Object.keys(M.SC);const tot=names.reduce((a,n)=>a+M.SC[n].reduce((x,e)=>x+e.n,0),0);
+  let h=`<div class="card"><h3>Царапины</h3>`;if(!names.length)return h+'<p class="m" style="margin:0">Царапин в файле нет: ни на одной из ваших машин.</p></div>';
+  h+=`<p class="m" style="font-size:13px;margin:0 0 6px">Всего штрихов: <b>${tot}</b>. «Убрать» пишет в копию сохранения пустой список царапин, как у нетронутых деталей. Часть штрихов может быть на днище и в салоне, снаружи их не видно.</p>`+names.map(n=>{const L=M.SC[n],c=L.reduce((a,e)=>a+e.n,0);
+    return`<details class="dt"><summary><b>${esc(n)}</b> · штрихов ${c} в ${L.length} дет.</summary>${L.map(e=>`<div class="row"><div class="grow">${esc(e.part?(ru(e.part).t||e.part):meshRu(e.mesh))}<div class="lbl">${esc(e.part?e.part+' · '+e.mesh:e.mesh)}${e.det?' · откреплена':''}</div></div><b>${e.n}</b></div>`).join('')}<button class="btn t sm" style="margin-top:8px" data-sc="${esc(n)}">${ico('drop',16)} Убрать у ${esc(n)}</button></details>`}).join('')+`<button class="btn t" style="margin-top:10px" data-sc="*">${ico('drop')} Убрать царапины на всех машинах</button><p class="m" style="font-size:12px;margin:8px 0 0">Вмятины (damage) не трогаю: это бинарные блоки с привязкой к конкретной детали.</p></div>`;return h}
+function scratchClean(n){scrapeEdits(M,n==='*'?Object.keys(M.SC):[n]).forEach(([k,v])=>stage(k,v));toast('Царапины убраны в копии');reparse()}
+/* ── ржавчина колёс ── */
+function rustCard(){const L=Object.keys(M.R);if(!L.length)return'';const any=L.some(n=>M.d[M.R[n].rust].value>0);
+  return`<div class="card"><h3>Ржавчина колёс Kopek</h3>`+L.sort().map(n=>{const r=+M.d[M.R[n].rust].value;return`<div class="row"><div class="grow">${esc(ru(n).t||n)}<div class="lbl">${esc(n)}</div><div class="pb" style="margin-top:4px"><i style="width:${Math.min(100,r*100)}%"></i></div></div><b>${f1(r)}</b>${r>0?`<button class="btn t sm" data-rr="${esc(n)}">${ico('drop',16)} Убрать</button>`:'<span class="bd ok">чисто</span>'}</div>`}).join('')+`${any?`<button class="btn t" style="margin-top:10px" data-rr="*">${ico('drop')} Убрать всю ржавчину</button>`:''}<p class="m" style="font-size:12px">Параметр WheelRust_rust есть только у дисков и колпака. У кузова я такого параметра не нашёл: рыжий вид капота и багажника, скорее всего, часть текстуры или царапин.</p></div>`}
+function rustClean(n){rustEdits(M,n==='*'?Object.keys(M.R):[n]).forEach(([k,v])=>stage(k,v));toast('Ржавчина обнулена в копии');render()}
+/* ── покраска дома ── */
+const HS={type:'lime',col:'#c7051a',sel:new Set()};
+const FLOOR={gf:'1 этаж',uf:'2 этаж',out:'Снаружи'},ROOM={bathroom:'Ванная',kitchen:'Кухня',living:'Гостиная',storage:'Кладовая',bedroom:'Спальня',hall:'Коридор',northeast:'Комната СВ',southeast:'Комната ЮВ'},WALLF={e:'восточная',n:'северная',s:'южная',w:'западная'},WALL={e:'В',n:'С',s:'Ю',w:'З'};
+const hs=s=>{const p=s.split('.');return p[0]==='out'?{fl:'out',room:'Фасад',w:p[1]}:{fl:p[0],room:ROOM[p[1]]||p[1],rk:p[1],w:p[2]}};
+const hpainted=(s,t)=>{const k=M.HP[s]&&M.HP[s][t]&&M.HP[s][t].paintMap;return!!(k&&M.d[k].value)};
+function house(){const S=Object.keys(M.HP);if(!S.length)return'<p class="m">В этом сохранении нет данных покраски дома (housepaint).</p>';
+  const ch=(k,t,on)=>`<button class="${on?'on':''}" data-ht="${k}">${t}</button>`;
+  let h=`<div class="card"><h3>Покрытие</h3><div class="seg">${ch('lime','Побелка',HS.type==='lime')}${ch('enamel','Эмаль',HS.type==='enamel')}</div>`;
+  if(HS.type==='enamel')h+=`<div class="pal">${PAL.map(c=>`<i data-hp="${c}" title="${c}" style="background:${c}" class="${c===HS.col?'on':''}"></i>`).join('')}</div><div class="cust"><input type="color" id="hcc" value="${HS.col}"><input id="hhx" class="field" value="${HS.col}" maxlength="12" spellcheck="false" autocomplete="off" onfocus="this.select()" placeholder="#rrggbb"></div>`;
+  else h+=`<p class="m" style="font-size:13px;margin:4px 0 0">Побелка наносится полным слоем на выбранные стены.</p>`;
+  h+=`</div><div class="card"><h3>Стены · выбрано: ${HS.sel.size}</h3><div class="chips"><button class="chip" data-hg="*">Все</button><button class="chip" data-hg="gf">1 этаж</button><button class="chip" data-hg="uf">2 этаж</button><button class="chip" data-hg="out">Снаружи</button><button class="chip" data-hg="-">Снять</button></div>`;
+  const rooms={};S.sort().forEach(s=>{const o=hs(s),k=o.fl+'|'+(o.rk||'out');(rooms[k]??=[]).push(s)});
+  let last='';Object.keys(rooms).forEach(k=>{const [fl]=k.split('|'),ws=rooms[k];if(fl!==last){h+=`<div class="lbl" style="margin:12px 0 2px">${FLOOR[fl]||fl}</div>`;last=fl}
+    h+=`<div class="row"><div class="grow">${esc(hs(ws[0]).room)}</div>`+['n','e','s','w'].map(w=>{const s=ws.find(x=>hs(x).w===w);if(!s)return'';const l=hpainted(s,'lime'),e=hpainted(s,'enamel'),ec=e&&M.d[M.HP[s].enamel.paintColor]?hexOf(M.d[M.HP[s].enamel.paintColor].value):'';
+      return`<button class="chip ${HS.sel.has(s)?'on':''}" data-hs="${s}" title="${WALLF[w]} стена${l?' · побелена':''}${e?' · эмаль':''}">${(l||e)?`<i class="sw" style="width:10px;height:10px;background:${e?ec:'#fff'}"></i>`:''}${WALL[w]}</button>`}).join('')+'</div>'});
+  h+=`</div><div class="card"><div class="snack"><button class="btn f" data-ha="1">${ico('drop',16)} ${HS.type==='lime'?'Побелить':'Покрасить'} выбранные</button><button class="btn t" data-hc="1">Смыть выбранные</button></div><p class="m" style="font-size:12px;margin:8px 0 0">Экспериментально: по вашим опытам побелка полным слоем сработала, но на 2 этаже (коридор, комната) оставались полосы. Если они появятся снова, напишите, какие стены, и я поправлю. «Смыть» очищает и побелку, и эмаль выбранных стен. Для эмали цвет записывается в сохранение вместе со слоем.</p></div>`;return h}
+async function houseApply(){if(!HS.sel.size){toast('Сначала выберите стены');return}const png=await fullPng();let n=0;
+  HS.sel.forEach(s=>{const t=M.HP[s]&&M.HP[s][HS.type];if(!t)return;stage(t.paintMap,png);if(HS.type==='enamel'){const ck=t.paintColor;stage(ck,{...colorOf(M.d[ck].value,HS.col),a:1})}n++});toast((HS.type==='lime'?'Побелено':'Покрашено')+' стен: '+n);render()}
+function houseClear(){let n=0;HS.sel.forEach(s=>['lime','enamel'].forEach(t=>{const k=M.HP[s]&&M.HP[s][t]&&M.HP[s][t].paintMap;if(k&&M.d[k].value){stage(k,'');n++}}));toast('Смыто слоёв: '+n);render()}
+function houseClick(t){const d=n=>{const x=t.closest('['+n+']');return x&&x.getAttribute(n)};let k;
+  if(k=d('data-ht')){HS.type=k;render();return 1}
+  if(k=d('data-hp')){HS.col=k;render();return 1}
+  if(k=d('data-hs')){HS.sel.has(k)?HS.sel.delete(k):HS.sel.add(k);render();return 1}
+  if(k=d('data-hg')){if(k==='-')HS.sel.clear();else Object.keys(M.HP).forEach(s=>{if(k==='*'||hs(s).fl===k)HS.sel.add(s)});render();return 1}
+  if(d('data-ha')){houseApply();return 1}if(d('data-hc')){houseClear();return 1}
+  if(k=d('data-rr')){rustClean(k);return 1}if(k=d('data-sc')){scratchClean(k);return 1}return 0}
+function houseChange(t){if(t.id==='hcc'){HS.col=t.value;render();return 1}if(t.id==='hhx'){const x=parseHex(t.value);x?(HS.col=x,render()):t.classList.add('bad');return 1}return 0}
+/* ── детали ── */
+function parts(){const ch=(a,cur,at)=>a.map(([k,t])=>`<button class="chip ${cur===k?'on':''}" data-${at}="${k}">${t}</button>`).join('');
+  return`<div class="srch">${ico('search',22)}<input id="q" class="field" placeholder="Поиск: прокладка гбц, решётка, колесо, id…" value="${esc(F.q)}"></div><div class="chips">${ch([['all','Все машины'],['Kopek','Kopek'],['RIVA','RIVA'],['world','В мире'],['other','Прочее']],F.veh,'fv')}</div><div class="chips">${ch([['all','Любые'],['on','Установлены'],['off','Откреплены']],F.st,'fs')}</div><div id="pt"></div>`}
+function partsTable(){const q=nrm(F.q).split(/\s+/).filter(Boolean),all=s=>q.every(t=>nrm(s).includes(t));
+  const cond=q.length&&M.V[M.kop]&&(F.veh==='all'||F.veh==='Kopek')?COND.filter(([k,t,s])=>all(k+' '+t+' '+s)&&M.V[M.kop]['PartsManager_'+k]!==undefined):[];
+  let L=Object.keys(M.P).filter(n=>{const p=M.P[n],r=ru(n);if(F.veh!=='all'&&vehOf(n)!==F.veh)return false;const a=attached(n);if(F.st==='on'&&!a||F.st==='off'&&a)return false;
+    return !q.length||all(n+' '+(p.prefab||'')+' '+(p.pivotID||'')+' '+r.t+' '+r.k)});
+  const tot=L.length;L=L.slice(0,250);let h='';
+  if(cond.length)h+=`<div class="card"><h3>Износ / состояние Kopek</h3>`+cond.map(([k,t])=>{const val=M.V[M.kop]['PartsManager_'+k];return`<div class="row"><div class="grow">${t}<div class="lbl">PartsManager_${k}</div></div><b>${typeof val==='number'?f1(val):String(val)}</b>${(k==='gasket'||k==='pistons')&&val<1?`<button class="btn t sm" data-fx="${k}">${ico('wrench',16)} Починить</button>`:''}</div>`}).join('')+'</div>';
+  h+=`<p class="m" style="font-size:12px">Найдено деталей: ${tot}${tot>250?' (показаны первые 250)':''}. Русские названия мои, не из игры.</p>`+L.map(n=>{const p=M.P[n],b=[...(p.boltStages||[]),...(p.pivotBoltStages||[])],r=ru(n),a=attached(n);
+    return`<div class="row"><div class="grow">${r.t?'<b>'+esc(r.t)+'</b>':'<b>'+esc(n.length>36?n.slice(0,14)+'…'+n.slice(-10):n)+'</b>'}<div class="lbl">${r.t?esc(n.length>36?n.slice(0,14)+'…'+n.slice(-10):n)+' · ':''}${VL[vehOf(n)]}${p.prefab?' · '+esc(p.prefab):''}${b.length?' · болты '+b.join('/'):''}</div></div><span class="bd ${a?'ok':'mut'}">${a?'установлена':'откреплена'}</span>${p.pos?`<button class="btn x sm" data-q="${esc(n)}" title="Показать на карте">◎</button>`:''}</div>`}).join('');
+  $('#pt').innerHTML=h;$('#pt').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const n=b.dataset.q,p=M.P[n];let i=pts.findIndex(x=>x.n===n||x.n===n.replace(/^find:/,''));if(i<0){pts.push({n:ru(n).t||n,x:p.pos.x,z:p.pos.z,l:'loose',note:'Из списка деталей. active='+p.active});i=pts.length-1;on.loose=1;$('#lay [data-l=loose]').classList.add('on')}pick(i,1)})}
+function tyres(){const rows=Object.keys(M.T).map(n=>{const pv=M.P[n]&&M.P[n].pivotID||'',slot=pv.replace(/_?TyrePivot$/,''),m=/^(Kopek|RIVA)_.*TyrePivot$/.test(pv)&&!!(M.P[slot]&&M.P[slot].pivotID);return{n,t:M.T[n],pv,slot,m}}).sort((a,b)=>(b.m-a.m)||a.n.localeCompare(b.n)).map(({n,t,pv,slot,m})=>
+  `<div class="row"><div class="grow"><b>${esc(ru(n).t||n)}</b><div class="lbl">${esc(n)} · ${m?'на '+esc(slot):pv?'на снятом диске':'не на машине'}</div></div><div class="lbl" style="text-align:right">износ <b>${f1(t.wear)}</b><br>давл. <b class="${t.pressure<1.4&&m?'warn':''}">${f1(t.pressure)}</b></div>${t.ruined?`<span class="bd ${m?'bad':'mut'}">порвана</span>`:t.pressure<0?'<span class="bd warn">не накачана</span>':'<span class="bd ok">ок</span>'}</div>`).join('');
+  return`<div class="card"><h3>Шины</h3>${rows}</div><p class="m" style="font-size:12px">Сверху шины на машине. Износ 1 = новая. Давление −1 = ни разу не накачивалась.</p>`}
+function finds(){const L=pts.map((p,i)=>[p,i]).filter(([p])=>p.l==='find'||p.l==='wheel'||p.l==='loose').sort((a,b)=>(dist(a[0])??0)-(dist(b[0])??0));
+  return`<div class="card"><h3>Находки и колёса по расстоянию</h3>`+L.map(([p,i])=>`<div class="row ${sel===i?'s':''}" data-p="${i}"><span class="sw" style="background:${LAY[p.l][1]}"></span><div class="grow"><b>${esc(p.n)}</b><div class="lbl">${esc(p.note)}</div></div><div class="lbl" style="text-align:right">${Math.round(p.x)}, ${Math.round(p.z)}<br><b>${fd(dist(p))} ${dir(p)}</b></div></div>`).join('')+'</div>'}
+
+/* карта */
+const W2P=p=>[512+p.x*K,512-p.z*K];
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+function fit(){size();const r=cv.getBoundingClientRect(),s=Math.min(r.width,r.height)/1024;v={s,ox:(r.width-1024*s)/2,oy:(r.height-1024*s)/2}}
+function scr(p){const q=W2P(p);return[v.ox+q[0]*v.s,v.oy+q[1]*v.s]}
+const PRI={place:0,job:1,loose:2,find:3,wheel:4,veh:5,me:6},DYN=new Set(['loose','find','wheel','veh','me']),RC=12;let CL=[];const pr=p=>/KOPEK/i.test(p.n)?7:PRI[p.l];
+function mk(p,x,y,h,n){const c=LAY[p.l][1],z=h?7:p.l==='veh'?6:(p.l==='job'||p.l==='place'?3.5:5);
+  cx.fillStyle='#000';cx.fillRect(x-z-1,y-z-1,2*z+2,2*z+2);cx.fillStyle=c;cx.fillRect(x-z,y-z,2*z,2*z);
+  if(h){cx.strokeStyle='#fff';cx.lineWidth=2;cx.strokeRect(x-z-5,y-z-5,2*z+10,2*z+10)}
+  if(n>1){cx.fillStyle='#fff';cx.beginPath();cx.arc(x+z+2,y-z-2,8,0,7);cx.fill();cx.fillStyle='#000';cx.font='bold 11px system-ui';cx.textAlign='center';cx.fillText(n,x+z+2,y-z+2);cx.textAlign='left'}
+  let t=null;if(n<2){if(h||p.l==='veh'||(v.s>1.4&&(p.l==='find'||p.l==='wheel')))t=p.n.replace('Машина ','')}else if(p.l==='veh'||p.l==='me')t=p.n.replace('Машина ','')+' +'+(n-1);
+  if(t)LB.push({t,x:x+z+5,y:y+4,pr:h?99:pr(p)})}
+const LB=[];function flush(){LB.sort((a,b)=>b.pr-a.pr);const used=[];cx.font='12px system-ui';cx.lineWidth=3;LB.forEach(l=>{const w=cx.measureText(l.t).width,r=[l.x,l.y-11,l.x+w,l.y+4];if(used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1]))return;used.push(r);cx.strokeStyle='#000';cx.strokeText(l.t,l.x,l.y);cx.fillStyle='#fff';cx.fillText(l.t,l.x,l.y)})}
+function draw(){const r=cv.getBoundingClientRect();LB.length=0;cx.clearRect(0,0,r.width,r.height);cx.fillStyle='#0e0f12';cx.fillRect(0,0,r.width,r.height);
+  if(imgOk)cx.drawImage(img,v.ox,v.oy,1024*v.s,1024*v.s);else{cx.fillStyle='#333';cx.fillRect(v.ox,v.oy,1024*v.s,1024*v.s);cx.fillStyle='#aaa';cx.fillText('Положите map.webp рядом с этим файлом',v.ox+20,v.oy+30)}
+  pts.forEach((p,i)=>{if(on[p.l]&&!DYN.has(p.l)&&i!==sel){const [x,y]=scr(p);mk(p,x,y,0,1)}});
+  CL=[];pts.map((p,i)=>[p,i]).filter(([p,i])=>on[p.l]&&DYN.has(p.l)&&i!==sel).sort((a,b)=>pr(b[0])-pr(a[0])).forEach(([p,i])=>{const [x,y]=scr(p),c=CL.find(c=>(c.x-x)**2+(c.y-y)**2<RC*RC);if(c)c.m.push(i);else CL.push({x,y,m:[i]})});
+  CL.forEach(c=>mk(pts[c.m[0]],c.x,c.y,0,c.m.length));
+  if(sel!=null&&on[pts[sel].l]){const [x,y]=scr(pts[sel]);mk(pts[sel],x,y,1,1)}
+  flush()}
+function cluster(c){sel=null;const el=$('#info');el.style.display='block';
+  el.innerHTML=`<b>Здесь ${c.m.length} объектов</b> <button class="btn t sm" data-z="${c.x},${c.y}">приблизить</button>`+c.m.map(i=>`<div><a data-i="${i}" style="cursor:pointer;color:${LAY[pts[i].l][1]}">■ ${esc(pts[i].n)}</a> <span class="m">${LAY[pts[i].l][0]}${dist(pts[i])!=null?' · '+fd(dist(pts[i])):''}</span></div>`).join('');draw()}
+$('#info').onclick=e=>{const a=e.target.closest('[data-i]');if(a)pick(+a.dataset.i,0);const z=e.target.closest('[data-z]');
+  if(z){const [x,y]=z.dataset.z.split(',').map(Number),f=Math.min(2.5,12/v.s);v.ox=x-(x-v.ox)*f;v.oy=y-(y-v.oy)*f;v.s*=f;draw()}};
+function pick(i,center){sel=i;const p=pts[i];if(center){const r=cv.getBoundingClientRect(),q=W2P(p);v.s=Math.max(v.s,4);v.ox=r.width/2-q[0]*v.s;v.oy=r.height/2-q[1]*v.s}
+  const d=dist(p),el=$('#info');el.style.display='block';el.innerHTML=`<b>${esc(p.n)}</b><br>x ${Math.round(p.x)}, z ${Math.round(p.z)}${d!=null?' · '+fd(d)+' на '+dir(p):''}<div class="m">${esc(p.note||'')}</div>`;draw();if(tab==='Находки')render()}
+let drag=null;cv.onmousedown=e=>{drag={x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,m:0};cv.style.cursor='grabbing'};
+addEventListener('mousemove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.m=1;v.ox=drag.ox+dx;v.oy=drag.oy+dy;draw()});
+addEventListener('mouseup',e=>{if(!drag)return;cv.style.cursor='grab';if(!drag.m&&M){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,near=(p,R)=>{const [x,y]=scr(p);return (x-mx)**2+(y-my)**2<R*R};let hit=null;
+  if(sel!=null&&on[pts[sel].l]&&near(pts[sel],14))hit={i:sel};
+  if(!hit){let bd=196,bc=null;CL.forEach(c=>{const d=(c.x-mx)**2+(c.y-my)**2;if(d<bd){bd=d;bc=c}});if(bc)hit=bc.m.length>1?{c:bc}:{i:bc.m[0]}}
+  if(!hit){let bd=144,bi=-1;pts.forEach((p,i)=>{if(!on[p.l]||DYN.has(p.l))return;const [x,y]=scr(p),d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;bi=i}});if(bi>=0)hit={i:bi}}
+  if(hit){hit.c?cluster(hit.c):pick(hit.i,0)}}drag=null});
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,s=Math.min(12,Math.max(.3,v.s*k)),f=s/v.s;v.ox=mx-(mx-v.ox)*f;v.oy=my-(my-v.oy)*f;v.s=s;draw()};
+addEventListener('resize',()=>{size();draw()});fit();draw();render();
+}
+
+</script></body></html>
