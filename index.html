@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse}
 <div id="drop"><div class="card"><h3 style="text-align:center">Файл сохранения</h3><p>Перетащите <b>.es3</b> сюда или нажмите «Открыть .es3».</p><p class="m" style="font-size:12px">Расшифровка идёт в браузере, файл никуда не отправляется.</p></div></div></section>
 <aside id="R"><nav id="tabs"></nav><div id="e"></div><div id="body"></div><div id="bar"></div><div id="toast"></div></aside></main>
 <script>
-const K=1024*0.187/998, PW0='MEG0BAR0-R0G0R-M1P0VE';
+const K=1024/5000, PW0='MEG0BAR0-R0G0R-M1P0VE';
 async function dk(pw,iv,use){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-1',salt:iv,iterations:100},km,{name:'AES-CBC',length:128},false,[use])}
 async function decRaw(buf,pw){
@@ -563,7 +563,7 @@ function cluster(c){sel=null;const el=$('#info');el.style.display='block';
   el.innerHTML=`<b>Здесь ${c.m.length} объектов</b> <button class="btn t sm" data-z="${c.x},${c.y}">приблизить</button>`+c.m.map(i=>`<div><a data-i="${i}" style="cursor:pointer;color:${LAY[pts[i].l][1]}">■ ${esc(pts[i].n)}</a> <span class="m">${LAY[pts[i].l][0]}${dist(pts[i])!=null?' · '+fd(dist(pts[i])):''}</span></div>`).join('');draw()}
 $('#info').onclick=e=>{const a=e.target.closest('[data-i]');if(a)pick(+a.dataset.i,0);const z=e.target.closest('[data-z]');
   if(z){const [x,y]=z.dataset.z.split(',').map(Number),f=Math.min(2.5,12/v.s);v.ox=x-(x-v.ox)*f;v.oy=y-(y-v.oy)*f;v.s*=f;draw()}};
-function pick(i,center){sel=i;const p=pts[i];if(center){const r=cv.getBoundingClientRect(),q=W2P(p);v.s=Math.max(v.s,4);v.ox=r.width/2-q[0]*v.s;v.oy=r.height/2-q[1]*v.s}
+function pick(i,center){sel=i;const p=pts[i];if(center){const r=cv.getBoundingClientRect(),q=W2P(p);v.s=Math.max(v.s,8);v.ox=r.width/2-q[0]*v.s;v.oy=r.height/2-q[1]*v.s}
   const d=dist(p),el=$('#info');el.style.display='block';el.innerHTML=`<b>${esc(p.n)}</b><br>x ${Math.round(p.x)}, z ${Math.round(p.z)}${d!=null?' · '+fd(d)+' на '+dir(p):''}<div class="m">${esc(p.note||'')}</div>`;draw();if(tab==='Находки')render()}
 let drag=null;cv.onmousedown=e=>{drag={x:e.clientX,y:e.clientY,ox:v.ox,oy:v.oy,m:0};cv.style.cursor='grabbing'};
 addEventListener('mousemove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.m=1;v.ox=drag.ox+dx;v.oy=drag.oy+dy;draw()});
@@ -572,7 +572,7 @@ addEventListener('mouseup',e=>{if(!drag)return;cv.style.cursor='grab';if(!drag.m
   if(!hit){let bd=196,bc=null;CL.forEach(c=>{const d=(c.x-mx)**2+(c.y-my)**2;if(d<bd){bd=d;bc=c}});if(bc)hit=bc.m.length>1?{c:bc}:{i:bc.m[0]}}
   if(!hit){let bd=144,bi=-1;pts.forEach((p,i)=>{if(!on[p.l]||DYN.has(p.l))return;const [x,y]=scr(p),d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;bi=i}});if(bi>=0)hit={i:bi}}
   if(hit){hit.c?cluster(hit.c):pick(hit.i,0)}}drag=null});
-cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,s=Math.min(12,Math.max(.3,v.s*k)),f=s/v.s;v.ox=mx-(mx-v.ox)*f;v.oy=my-(my-v.oy)*f;v.s=s;draw()};
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2,s=Math.min(32,Math.max(.3,v.s*k)),f=s/v.s;v.ox=mx-(mx-v.ox)*f;v.oy=my-(my-v.oy)*f;v.s=s;draw()};
 addEventListener('resize',()=>{size();draw()});fit();draw();render();
 }
 
